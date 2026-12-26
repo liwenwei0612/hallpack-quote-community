@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纸管报价 · Community</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5f3;color:#173536;margin:6vh auto;padding:0 5%;max-width:1080px;font:16px/1.6 system-ui}
+small{letter-spacing:.14em;color:#13665c}h1{margin:8px 0}form,section{border:1px solid #dbe5df;padding:24px;background:white;border-radius:16px;margin:24px 0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:18px;align-items:end}
+input,select,button{display:block;width:100%;border:1px solid #b9ceca;border-radius:8px;padding:10px;font:inherit;background:white;color:inherit}
+button{background:#08645b;color:white;cursor:pointer}section{overflow:auto}table{width:100%;text-align:right;white-space:nowrap}td,th{padding:10px;border-bottom:1px solid #ddd}
+</style>
+<small>TUBE QUOTE / COMMUNITY</small>
+<h1>纸管报价与装箱</h1>
+<p>仅供演示 · 所有金额均为虚拟积分，非商业报价。请勿输入客户信息。</p>
+<form id="spec">
+<label>结构<select name="product"><option value="Sleeve">套筒</option><option value="Tube">单管</option><option value="Three-piece">三件套</option></select></label>
+<label>纸材<select name="paper"><option value="Kraft">牛皮纸</option><option value="Coated">铜版纸</option></select></label>
+<label>工艺<select name="finish"><option value="Plain">无</option><option value="Print">印刷</option><option value="Foil">烫金</option></select></label>
+<label>模拟区域<select name="zone"><option>A</option><option>B</option><option>C</option></select></label>
+<label>直径 mm<input required name="diameter" type="number" min="10" max="250" value="80"></label>
+<label>高度 mm<input required name="height" type="number" min="10" max="500" value="150"></label>
+<label>数量 pcs<input required name="quantity" type="number" min="1" max="100000" value="250"></label>
+<button>计算报价 →</button>
+</form>
+<section aria-live="polite">
+<div id="statusLine">按直立排列模拟装箱，尾箱按整层裁高。</div>
+<table><thead><tr><th>数量</th><th>生产</th><th>运费</th><th>合计</th><th>箱数</th><th>尾箱件数</th><th>m³</th></tr></thead><tbody></tbody></table>
+</section>
+<script>
+const form=document.querySelector('form'), rows=document.querySelector('tbody'), info=document.querySelector('#statusLine');
+let request=0;
+form.onsubmit=async event=>{
+  event.preventDefault();
+  const current=++request, body=Object.fromEntries(new FormData(form));
+  for(const key of ['diameter','height','quantity']) body[key]=Number(body[key]);
+  rows.replaceChildren();
+  info.textContent='计算中…';
+  try{
+    const response=await fetch('/api/quote/tube',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!response.ok) throw Error();
+    const result=await response.json();
+    if(current!==request)return;
+    info.textContent='每箱最多 '+result[0].capacity+' 件 · 首档尾箱高度 '+result[0].tail_height+' mm';
+    for(const item of result){
+      const row=rows.insertRow();
+      for(const key of ['quantity','production','freight','total','boxes','tail','cbm'])
+        row.insertCell().textContent=item[key];
+    }
+  }catch{if(current===request)info.textContent='无法计算，请检查参数和服务状态。'}
+};
+form.requestSubmit();
+</script>
+</html>
